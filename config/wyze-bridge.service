@@ -1,0 +1,18 @@
+[Unit]
+Description=Wyze bridge (go2rtc + recorder) for Wyze Cam OGs
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/mnt/media
+
+[Service]
+User=wyze
+Group=wyze
+# The bridge looks for ./go2rtc in its working directory and keeps state in ./local/config
+WorkingDirectory=/opt/wyze-bridge
+EnvironmentFile=/etc/wyze-bridge/wyze-bridge.env
+ExecStart=/opt/wyze-bridge/wyze-bridge
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

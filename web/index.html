@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyze Cameras</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #111; color: #eee; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #1b1b1b; }
+  h1 { font-size: 1.1rem; margin: 0; }
+  header a { color: #8ab4f8; text-decoration: none; margin-left: 14px; font-size: .9rem; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 8px; padding: 8px; }
+  .tile { background: #000; border-radius: 6px; overflow: hidden; }
+  .tile h2 { font-size: .85rem; margin: 0; padding: 6px 10px; background: #1b1b1b; font-weight: 500; }
+  .tile iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wyze Cameras</h1>
+  <nav>
+    <a id="bridge" href="#">Bridge settings</a>
+  </nav>
+</header>
+<main id="grid"></main>
+<script>
+  // Edit these to match the camera names shown in the bridge web UI (port 5080).
+  const CAMERAS = ["cam1", "cam2", "cam3"];
+
+  // Use whatever host the page was opened from, so the same page works on the LAN
+  // and over Tailscale. MSE streams over plain HTTP, so no WebRTC ICE setup is needed remotely.
+  const host = location.hostname;
+  const grid = document.getElementById("grid");
+  for (const name of CAMERAS) {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    const title = document.createElement("h2");
+    title.textContent = name;
+    const frame = document.createElement("iframe");
+    frame.allow = "autoplay; fullscreen";
+    frame.src = `http://${host}:1984/stream.html?src=${encodeURIComponent(name)}&mode=mse`;
+    tile.append(title, frame);
+    grid.append(tile);
+  }
+  document.getElementById("bridge").href = `http://${host}:5080/`;
+</script>
+</body>
+</html>

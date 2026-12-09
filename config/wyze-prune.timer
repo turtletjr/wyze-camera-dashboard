@@ -1,0 +1,9 @@
+[Unit]
+Description=Hourly trim of Wyze recordings
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

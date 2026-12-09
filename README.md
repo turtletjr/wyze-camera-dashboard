@@ -6,7 +6,7 @@ remotely over Tailscale. No Docker: everything runs natively under systemd.
 
 ## Status
 
-Planning. Nothing is installed yet.
+First draft written, **not yet tested on the Pi**. Untested pieces are listed under "Known unknowns".
 
 ## Plan
 
@@ -27,14 +27,41 @@ Wyze Cam OG x3 -> Wyze bridge (go2rtc inside) -> web page (WebRTC/HLS live view)
   (`RECORD_PATH`, `RECORD_LENGTH`, `RECORD_KEEP`).
 - Recordings live under `/mnt/media`.
 
-## Open decision: recording budget
+## Recording budget (decided: continuous)
 
-Continuous recording will not fit in 1 GB for a week (roughly 48 MB per camera
-per day). Options:
+Continuous recording, 7 days, 3 cameras. Rough space needs:
 
-1. Continuous recording with a larger budget (about 40 GB low-res, about 200 GB full quality).
-2. Keep the 1 GB cap with motion-triggered clips only, plus a size-based cleanup job.
-3. Hybrid: event clips plus periodic snapshots.
+| Quality | About |
+|---------|-------|
+| `sd` (360p) | 40 GB per week |
+| `hd` (camera best) | 200 GB per week |
+
+Defaults: `QUALITY=sd`, `RECORD_KEEP=7d`, plus an hourly size cap of `MAX_GB=60`
+(`config/wyze-prune.service`) that deletes the oldest files first. Adjust both to
+the free space on `/mnt/media`.
+
+## Install (on the Pi)
+
+```
+git clone https://github.com/turtletjr/wyze-camera-dashboard
+cd wyze-camera-dashboard
+sudo ./scripts/install.sh
+sudo nano /etc/wyze-bridge/wyze-bridge.env   # credentials, BRIDGE_IP
+sudo systemctl enable --now wyze-bridge
+```
+
+Then open `http://<pi>:5080` for the bridge UI to get the camera names, put them in
+`CAMERAS` in `/opt/wyze-dashboard/web/index.html`, and open `http://<pi>:8080`.
+
+## Known unknowns
+
+- The bridge documents Docker only. The native build is based on its DEVELOPER.md
+  (Go 1.26.2+, `go2rtc` binary in the working directory).
+- The OG may need the `gwell-proxy` helper. The bridge docs do not say how to build it
+  natively; `install.sh` builds it only if `cmd/gwell-proxy` exists in the source.
+- The dashboard embeds go2rtc's player (`:1984/stream.html?src=NAME&mode=mse`) and assumes
+  go2rtc stream names equal the bridge's camera names. Verify on the Pi.
+- Ports 1984, 5080 and 8080 are plain HTTP. Keep them on the LAN and Tailscale only.
 
 ## Layout
 

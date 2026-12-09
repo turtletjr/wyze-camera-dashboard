@@ -1,0 +1,10 @@
+[Unit]
+Description=Trim Wyze recordings to a size cap
+
+[Service]
+Type=oneshot
+User=wyze
+Group=wyze
+Environment=REC_DIR=/mnt/media/wyze-recordings
+Environment=MAX_GB=60
+ExecStart=/opt/wyze-dashboard/scripts/prune-recordings.sh
