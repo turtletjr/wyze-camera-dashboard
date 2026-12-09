@@ -1,0 +1,12 @@
+# Secrets and local state
+*.env
+config/*.local.*
+config/state/
+
+# Recordings and media
+*.mp4
+*.mkv
+recordings/
+
+# Build output
+wyze-bridge
