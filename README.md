@@ -53,6 +53,33 @@ sudo systemctl enable --now wyze-bridge
 Then open `http://<pi>:5080` for the bridge UI to get the camera names, put them in
 `CAMERAS` in `/opt/wyze-dashboard/web/index.html`, and open `http://<pi>:8090`.
 
+## Apple Home (HomeKit)
+
+Optional. Shows each camera as its own tile in the Apple Home app. **Not yet tested on the Pi
+or paired with an iPhone.** Get the cameras streaming in the bridge first, then run this with
+the names from the bridge UI:
+
+```
+sudo ./scripts/setup-homekit.sh living_room_cam kitchen_cam bedroom_cam
+```
+
+It prints an 8-digit HomeKit code. On an iPhone on the same network, add each camera in the
+Home app: **+ > Add Accessory > More options**, pick the camera, **Add Anyway** (it is not an
+Apple-certified accessory), then enter the code.
+
+How it works: go2rtc has a HomeKit server built in, but the bridge rewrites its go2rtc config
+on every start, which would erase the pairings. So `wyze-homekit` runs a second go2rtc with its
+own config in `/opt/wyze-homekit`, reading the streams from the bridge on localhost.
+
+- Live view and snapshots only. go2rtc does not offer HomeKit Secure Video, so there are no
+  motion alerts and no iCloud recording. Recording to `/mnt/media` is unaffected.
+- Viewing away from home needs an Apple TV or HomePod as a home hub.
+- The iPhone and the Pi must be on the same network, with UDP 5353 (mDNS), TCP 1985 and
+  UDP 8444 open on the Pi. Do not forward them on the router.
+- HomeKit needs H.264 video. Audio is converted to Opus if the camera sends something else.
+- `/opt/wyze-homekit/go2rtc.yaml` holds the code and the pairings. If it is deleted, remove the
+  cameras from the Home app and add them again.
+
 ## If the Pi routes traffic through a VPN
 
 Wyze may reject logins that come from VPN addresses (`Invalid User Name or Password`

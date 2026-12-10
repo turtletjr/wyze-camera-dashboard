@@ -47,8 +47,10 @@ else
 fi
 
 echo "== go2rtc $GO2RTC_VERSION"
-curl -fsSL "https://github.com/AlexxIT/go2rtc/releases/download/v${GO2RTC_VERSION}/go2rtc_linux_arm64" -o "$BRIDGE_DIR/go2rtc"
-chmod +x "$BRIDGE_DIR/go2rtc"
+curl -fsSL "https://github.com/AlexxIT/go2rtc/releases/download/v${GO2RTC_VERSION}/go2rtc_linux_arm64" -o "$BRIDGE_DIR/go2rtc.new"
+chmod +x "$BRIDGE_DIR/go2rtc.new"
+# Swap it in: writing over the file fails while wyze-bridge or wyze-homekit is running it.
+mv "$BRIDGE_DIR/go2rtc.new" "$BRIDGE_DIR/go2rtc"
 
 echo "== Dashboard files and units"
 rm -rf "$DASH_DIR/web" "$DASH_DIR/scripts"
