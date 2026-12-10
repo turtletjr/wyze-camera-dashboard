@@ -75,5 +75,5 @@ Done. Next:
   2. sudo systemctl enable --now wyze-bridge
   3. journalctl -u wyze-bridge -f                   (watch for all three cameras connecting)
   4. Open http://<pi>:5080 to see the camera names, then edit CAMERAS in /opt/wyze-dashboard/web/index.html
-  5. Open http://<pi>:8080 for the dashboard
+  5. Open http://<pi>:8090 for the dashboard
 EOF

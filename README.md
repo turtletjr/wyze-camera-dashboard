@@ -51,7 +51,7 @@ sudo systemctl enable --now wyze-bridge
 ```
 
 Then open `http://<pi>:5080` for the bridge UI to get the camera names, put them in
-`CAMERAS` in `/opt/wyze-dashboard/web/index.html`, and open `http://<pi>:8080`.
+`CAMERAS` in `/opt/wyze-dashboard/web/index.html`, and open `http://<pi>:8090`.
 
 ## Known unknowns
 
@@ -61,7 +61,7 @@ Then open `http://<pi>:5080` for the bridge UI to get the camera names, put them
   natively; `install.sh` builds it only if `cmd/gwell-proxy` exists in the source.
 - The dashboard embeds go2rtc's player (`:1984/stream.html?src=NAME&mode=mse`) and assumes
   go2rtc stream names equal the bridge's camera names. Verify on the Pi.
-- Ports 1984, 5080 and 8080 are plain HTTP. Keep them on the LAN and Tailscale only.
+- Ports 1984, 5080 and 8090 are plain HTTP. Keep them on the LAN and Tailscale only.
 
 ## Layout
 
