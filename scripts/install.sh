@@ -33,6 +33,9 @@ echo "== Service user and directories"
 id wyze >/dev/null 2>&1 || useradd --system --home "$BRIDGE_DIR" --shell /usr/sbin/nologin wyze
 mkdir -p "$BRIDGE_DIR/local/config" "$BRIDGE_DIR/local/img" "$DASH_DIR" /etc/wyze-bridge /mnt/media/wyze-recordings
 
+# The bridge hard-codes /config as its state dir (its Docker default) and has no documented override.
+ln -sfn "$BRIDGE_DIR/local/config" /config
+
 echo "== Build bridge"
 if [ -d "$SRC/.git" ]; then git -C "$SRC" pull --ff-only; else git clone --depth 1 "$BRIDGE_REPO" "$SRC"; fi
 (cd "$SRC" && go build -o "$BRIDGE_DIR/wyze-bridge" ./cmd/wyze-bridge)
