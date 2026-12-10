@@ -53,6 +53,19 @@ sudo systemctl enable --now wyze-bridge
 Then open `http://<pi>:5080` for the bridge UI to get the camera names, put them in
 `CAMERAS` in `/opt/wyze-dashboard/web/index.html`, and open `http://<pi>:8090`.
 
+## If the Pi routes traffic through a VPN
+
+Wyze may reject logins that come from VPN addresses (`Invalid User Name or Password`
+even with correct credentials). If the Pi uses a full-tunnel VPN (Windscribe, Tailscale
+exit node), let only the `wyze` user bypass it:
+
+```
+sudo cp config/wyze-vpn-bypass.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now wyze-vpn-bypass
+sudo -u wyze curl -4 -s https://ifconfig.me; echo   # should print your home IP
+```
+
 ## Known unknowns
 
 - The bridge documents Docker only. The native build is based on its DEVELOPER.md

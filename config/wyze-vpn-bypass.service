@@ -1,0 +1,19 @@
+[Unit]
+Description=Let the wyze user bypass the VPN (Wyze rejects logins from VPN addresses)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Route all traffic from the wyze user through the main routing table instead of the VPN's table.
+# Priority 100 beats the VPN's rules. Delete first so this is safe to restart.
+ExecStartPre=-/bin/sh -c 'ip rule del uidrange $(id -u wyze)-$(id -u wyze) lookup main priority 100'
+ExecStartPre=-/bin/sh -c 'ip -6 rule del uidrange $(id -u wyze)-$(id -u wyze) lookup main priority 100'
+ExecStart=/bin/sh -c 'ip rule add uidrange $(id -u wyze)-$(id -u wyze) lookup main priority 100'
+ExecStart=/bin/sh -c 'ip -6 rule add uidrange $(id -u wyze)-$(id -u wyze) lookup main priority 100'
+ExecStop=-/bin/sh -c 'ip rule del uidrange $(id -u wyze)-$(id -u wyze) lookup main priority 100'
+ExecStop=-/bin/sh -c 'ip -6 rule del uidrange $(id -u wyze)-$(id -u wyze) lookup main priority 100'
+
+[Install]
+WantedBy=multi-user.target
