@@ -5,8 +5,10 @@ After=network-online.target
 [Service]
 User=wyze
 Group=wyze
-WorkingDirectory=/opt/wyze-dashboard/web
-ExecStart=/usr/bin/python3 -m http.server 8090 --bind 0.0.0.0
+WorkingDirectory=/opt/wyze-dashboard
+Environment=REC_DIR=/srv/wyze-recordings
+Environment=DASH_TZ=America/New_York
+ExecStart=/usr/bin/python3 /opt/wyze-dashboard/scripts/dashboard-server.py
 Restart=always
 
 [Install]

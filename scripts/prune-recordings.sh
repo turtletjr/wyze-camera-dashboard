@@ -3,7 +3,7 @@
 # The bridge's RECORD_KEEP handles age; this is the safety net for disk space.
 set -euo pipefail
 
-REC_DIR="${REC_DIR:-/mnt/media/wyze-recordings}"
+REC_DIR="${REC_DIR:-/srv/wyze-recordings}"
 MAX_GB="${MAX_GB:-60}"
 max_bytes=$(( MAX_GB * 1024 * 1024 * 1024 ))
 

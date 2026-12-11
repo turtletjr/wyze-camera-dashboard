@@ -31,7 +31,7 @@ export PATH="/usr/local/go/bin:$PATH"
 
 echo "== Service user and directories"
 id wyze >/dev/null 2>&1 || useradd --system --home "$BRIDGE_DIR" --shell /usr/sbin/nologin wyze
-mkdir -p "$BRIDGE_DIR/local/config" "$BRIDGE_DIR/local/img" "$DASH_DIR" /etc/wyze-bridge /mnt/media/wyze-recordings
+mkdir -p "$BRIDGE_DIR/local/config" "$BRIDGE_DIR/local/img" "$DASH_DIR" /etc/wyze-bridge /srv/wyze-recordings
 
 # The bridge hard-codes /config as its state dir (its Docker default) and has no documented override.
 ln -sfn "$BRIDGE_DIR/local/config" /config
@@ -53,7 +53,7 @@ chmod +x "$BRIDGE_DIR/go2rtc"
 echo "== Dashboard files and units"
 rm -rf "$DASH_DIR/web" "$DASH_DIR/scripts"
 cp -r "$REPO_ROOT/web" "$REPO_ROOT/scripts" "$DASH_DIR/"
-chmod +x "$DASH_DIR/scripts/prune-recordings.sh"
+chmod +x "$DASH_DIR"/scripts/*.sh "$DASH_DIR"/scripts/dashboard-server.py
 cp "$REPO_ROOT"/config/wyze-*.service "$REPO_ROOT"/config/wyze-prune.timer /etc/systemd/system/
 
 if [ ! -f /etc/wyze-bridge/wyze-bridge.env ]; then
@@ -61,7 +61,7 @@ if [ ! -f /etc/wyze-bridge/wyze-bridge.env ]; then
   echo "Created /etc/wyze-bridge/wyze-bridge.env. Edit it with your Wyze credentials before starting."
 fi
 chmod 600 /etc/wyze-bridge/wyze-bridge.env
-chown -R wyze:wyze "$BRIDGE_DIR" "$DASH_DIR" /mnt/media/wyze-recordings
+chown -R wyze:wyze "$BRIDGE_DIR" "$DASH_DIR" /srv/wyze-recordings
 
 systemctl daemon-reload
 systemctl enable wyze-dashboard-web.service wyze-prune.timer >/dev/null

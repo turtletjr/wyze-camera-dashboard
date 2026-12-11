@@ -14,16 +14,42 @@
   .tile { background: #000; border-radius: 6px; overflow: hidden; }
   .tile h2 { font-size: .85rem; margin: 0; padding: 6px 10px; background: #1b1b1b; font-weight: 500; }
   .tile iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+  header button { margin-left: 14px; font: inherit; font-size: .9rem; color: #8ab4f8; background: none; border: 0; cursor: pointer; padding: 0; }
+  dialog { background: #1b1b1b; color: #eee; border: 1px solid #333; border-radius: 8px; padding: 18px; width: min(420px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h3 { margin: 0 0 12px; font-size: 1rem; }
+  dialog label { display: block; margin: 10px 0 4px; font-size: .85rem; color: #aaa; }
+  dialog input, dialog select { width: 100%; box-sizing: border-box; padding: 6px; background: #111; color: #eee; border: 1px solid #444; border-radius: 4px; font: inherit; }
+  #del-msg { min-height: 3.2em; margin: 12px 0 0; font-size: .9rem; white-space: pre-line; }
+  #del-msg.err { color: #f28b82; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .actions button { font: inherit; padding: 6px 12px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #eee; cursor: pointer; }
+  .actions button.danger { background: #8c1d18; border-color: #b3261e; }
+  .actions button:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
 <body>
 <header>
   <h1>Wyze Cameras</h1>
   <nav>
+    <button id="open-del" type="button">Delete recordings&hellip;</button>
     <a id="bridge" href="#">Bridge settings</a>
   </nav>
 </header>
 <main id="grid"></main>
+<dialog id="del">
+  <h3>Delete all recordings before&hellip;</h3>
+  <label for="del-when">Date and time (<span id="del-tz">Pi local time</span>)</label>
+  <input id="del-when" type="datetime-local" step="60">
+  <label for="del-cam">Camera</label>
+  <select id="del-cam"><option value="">All cameras</option></select>
+  <p id="del-msg"></p>
+  <div class="actions">
+    <button id="del-cancel" type="button">Close</button>
+    <button id="del-preview" type="button">Preview</button>
+    <button id="del-go" type="button" class="danger" disabled>Delete</button>
+  </div>
+</dialog>
 <script>
   // Edit these to match the camera names shown in the bridge web UI (port 5080).
   const CAMERAS = ["living_room_cam", "kitchen_cam", "bedroom_cam"];
@@ -44,6 +70,56 @@
     grid.append(tile);
   }
   document.getElementById("bridge").href = `http://${host}:5080/`;
+
+  // ---- Delete recordings before a date/time ----
+  const dlg = document.getElementById("del");
+  const when = document.getElementById("del-when");
+  const cam = document.getElementById("del-cam");
+  const msg = document.getElementById("del-msg");
+  const btnPrev = document.getElementById("del-preview");
+  const btnGo = document.getElementById("del-go");
+  for (const name of CAMERAS) cam.add(new Option(name, name));
+
+  const fmtBytes = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
+  const setMsg = (t, err = false) => { msg.textContent = t; msg.className = err ? "err" : ""; };
+  // Any change invalidates the last preview, so you can only delete what you just reviewed.
+  const reset = () => { btnGo.disabled = true; setMsg(""); };
+  when.addEventListener("input", reset);
+  cam.addEventListener("change", reset);
+
+  async function call(action, extra = {}) {
+    const res = await fetch(`/api/recordings/${action}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ before: when.value, camera: cam.value || null, ...extra }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return data;
+  }
+
+  document.getElementById("open-del").onclick = () => { reset(); dlg.showModal(); };
+  document.getElementById("del-cancel").onclick = () => dlg.close();
+
+  btnPrev.onclick = async () => {
+    btnGo.disabled = true;
+    try {
+      const d = await call("preview");
+      document.getElementById("del-tz").textContent = d.timezone;
+      if (d.files === 0) return setMsg(`Nothing to delete before ${d.cutoff}.`);
+      const lines = Object.entries(d.per_camera).map(([c, v]) => `  ${c}: ${v.files} files, ${fmtBytes(v.bytes)}`);
+      setMsg(`${d.files} files (${fmtBytes(d.bytes)}) from ${d.oldest} to ${d.newest} will be deleted:\n${lines.join("\n")}`);
+      btnGo.disabled = false;
+    } catch (e) { setMsg(e.message, true); }
+  };
+
+  btnGo.onclick = async () => {
+    btnGo.disabled = true;
+    try {
+      const d = await call("delete", { confirm: true });
+      setMsg(`Deleted ${d.deleted} files, freed ${fmtBytes(d.bytes)}.` + (d.failed ? `\n${d.failed} files could not be removed.` : ""));
+    } catch (e) { setMsg(e.message, true); }
+  };
 </script>
 </body>
 </html>

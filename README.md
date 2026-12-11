@@ -16,7 +16,7 @@ wyze-bridge  -- manages go2rtc, which restreams each camera locally
      |
      +--> go2rtc (port 1984)   --> dashboard page (port 8090), live view in the browser
      +--> RTSP / HLS / WebRTC  --> VLC, Home Assistant, other apps (optional)
-     +--> ffmpeg (copy mode)   --> /mnt/media/wyze-recordings
+     +--> ffmpeg (copy mode)   --> /srv/wyze-recordings
 ```
 
 The Wyze Cam OG has no RTSP firmware, so a bridge is required. This project uses
@@ -63,7 +63,7 @@ page on 8090 does not. Treat port 1984 as open to anyone who can reach it.
 
 ## Recordings
 
-- **Where:** `/mnt/media/wyze-recordings/<camera_name>/<year>/<month>/<day>/<HH-MM-SS>.mp4`
+- **Where:** `/srv/wyze-recordings/<camera_name>/<year>/<month>/<day>/<HH-MM-SS>.mp4`
 - **Format:** 5-minute MP4 segments (`RECORD_LENGTH=300s`), copied without re-encoding,
   so CPU use is low.
 - **Quality:** `QUALITY=sd` (360p) by default, roughly 40 GB per week for three cameras.
@@ -72,6 +72,11 @@ page on 8090 does not. Treat port 1984 as open to anyone who can reach it.
 - **Retention:** two layers. The bridge deletes recordings older than `RECORD_KEEP`
   (7 days). An hourly job (`wyze-prune.timer`) also deletes the oldest files whenever the
   folder passes `MAX_GB` (60 GB, set in `config/wyze-prune.service`).
+- **Deleting by date:** the dashboard's **Delete recordings...** link opens a dialog: pick a
+  date and time (Pi local time, `DASH_TZ` in `config/wyze-dashboard-web.service`) and
+  optionally one camera, click **Preview** to see how many files and GB will go, then
+  **Delete**. It matches on each file's modified time, not its name, and skips anything
+  modified in the last 10 minutes (a segment may still be recording).
 - **Getting files off the Pi:** copy them with WinSCP, or open them directly in VLC.
 - **Turning recording off:** set `RECORD_ALL=false` in the env file and restart the
   bridge, or use a camera's record button in the bridge UI (port 5080).
@@ -111,7 +116,7 @@ never committed to git. Never paste its contents into a chat or issue.
 | Unit | What it does |
 |------|--------------|
 | `wyze-bridge` | The bridge, go2rtc and the recorder. Config in `/etc/wyze-bridge/wyze-bridge.env`. |
-| `wyze-dashboard-web` | Serves the dashboard page on port 8090. |
+| `wyze-dashboard-web` | Serves the dashboard page on port 8090 and the delete-recordings API (`scripts/dashboard-server.py`). |
 | `wyze-prune.timer` | Hourly size cap on the recordings folder. |
 | `wyze-vpn-bypass` | Optional. Lets the `wyze` user bypass a full-tunnel VPN (see Troubleshooting). |
 
@@ -122,7 +127,7 @@ sudo systemctl status wyze-bridge            # is it running?
 journalctl -u wyze-bridge -f                 # live log (Ctrl+C to stop)
 sudo systemctl restart wyze-bridge           # after editing the env file
 curl -s localhost:1984/api/streams           # stream names go2rtc knows about
-du -sh /mnt/media/wyze-recordings            # space used by recordings
+du -sh /srv/wyze-recordings            # space used by recordings
 ```
 
 To change the camera list on the page, edit `CAMERAS` in `web/index.html`, then run
@@ -172,6 +177,7 @@ back on with an authenticator app; then add its secret as `WYZE_TOTP_KEY`.
 | Path | Purpose |
 |------|---------|
 | `scripts/install.sh` | Builds and installs everything on the Pi |
+| `scripts/dashboard-server.py` | Serves the page and handles "delete recordings before..." |
 | `scripts/prune-recordings.sh` | Deletes the oldest recordings above a size cap |
 | `config/wyze-bridge.env.example` | Template for `/etc/wyze-bridge/wyze-bridge.env` |
 | `config/*.service`, `config/wyze-prune.timer` | systemd units |
