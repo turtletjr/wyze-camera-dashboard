@@ -29,7 +29,7 @@ Everything after that happens on your network.
 | Port | What it is | When to use it | Used by dashboard? |
 |------|-----------|----------------|--------------------|
 | **8090** | Dashboard page (static web page) | **Day to day.** Open `http://<pi>:8090` to watch all three cameras. | It is the dashboard |
-| **5080** | Bridge web UI and REST API | Admin: see camera names and status, start or stop recording per camera, switch a camera between sd and hd. Sign in with `BRIDGE_USERNAME` and `BRIDGE_PASSWORD` from the env file. | Links only |
+| **5080** | Bridge web UI and REST API | Admin: see camera names and status, start or stop recording per camera, restart a stream. Sign in with `BRIDGE_USERNAME` and `BRIDGE_PASSWORD` from the env file. | Links only |
 | **1984** | go2rtc web UI and API | Debugging streams. Browse `http://<pi>:1984` to see every stream and its status. `/api/streams` lists the stream names. | Yes, each tile is a go2rtc player |
 | **8554** | RTSP | Opening a feed in another app (VLC, Home Assistant, Frigate): `rtsp://<pi>:8554/<camera_name>` | No |
 | **8889** | WebRTC media | Used behind the scenes by WebRTC players. There is no page to open. | No |
@@ -70,9 +70,10 @@ page on 8090 does not. Treat port 1984 as open to anyone who can reach it.
 - **Where:** `/srv/wyze-recordings/<camera_name>/<year>/<month>/<day>/<HH-MM-SS>.mp4`
 - **Format:** 5-minute MP4 segments (`RECORD_LENGTH=300s`), copied without re-encoding,
   so CPU use is low.
-- **Quality:** `QUALITY=sd` (360p) by default, roughly 40 GB per week for three cameras.
-  `hd` is roughly 200 GB per week. Change it for everything in the env file, for one
-  camera with `QUALITY_<CAMERA_NAME>=hd`, or live from the bridge UI on port 5080.
+- **Quality:** the sd/hd setting (`QUALITY`, `QUALITY_<CAMERA_NAME>` and the bridge UI) does
+  not apply to the Wyze Cam OG. According to the bridge's source, it only changes cameras
+  that stream over TUTK, and the OG uses WebRTC.
+- **Disk use:** run `du -sh /srv/wyze-recordings/*` to see what each camera is using.
 - **Retention:** two layers. The bridge deletes recordings older than `RECORD_KEEP`
   (7 days). An hourly job (`wyze-prune.timer`) also deletes the oldest files whenever the
   folder passes `MAX_GB` (60 GB, set in `config/wyze-prune.service`).
