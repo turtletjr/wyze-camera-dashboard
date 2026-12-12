@@ -29,12 +29,16 @@ Everything after that happens on your network.
 | Port | What it is | When to use it | Used by dashboard? |
 |------|-----------|----------------|--------------------|
 | **8090** | Dashboard page (static web page) | **Day to day.** Open `http://<pi>:8090` to watch all three cameras. | It is the dashboard |
-| **5080** | Bridge web UI and REST API | Admin: see camera names and status, start or stop recording per camera, switch a camera between sd and hd. Sign in with `BRIDGE_USERNAME` and `BRIDGE_PASSWORD` from the env file. | "Bridge settings" link only |
+| **5080** | Bridge web UI and REST API | Admin: see camera names and status, start or stop recording per camera, switch a camera between sd and hd. Sign in with `BRIDGE_USERNAME` and `BRIDGE_PASSWORD` from the env file. | Links only |
 | **1984** | go2rtc web UI and API | Debugging streams. Browse `http://<pi>:1984` to see every stream and its status. `/api/streams` lists the stream names. | Yes, each tile is a go2rtc player |
 | **8554** | RTSP | Opening a feed in another app (VLC, Home Assistant, Frigate): `rtsp://<pi>:8554/<camera_name>` | No |
-| **8888** | HLS | Playing a feed in a browser or app that supports HLS: `http://<pi>:8888/<camera_name>` | No |
-| **8889** | WebRTC (HTTP) | Low-latency browser playback. Needs `BRIDGE_IP` set, and works best on the LAN. | No |
-| **8189/udp** | WebRTC media | Used by 8889. Not needed for normal use. | No |
+| **8889** | WebRTC media | Used behind the scenes by WebRTC players. There is no page to open. | No |
+
+HLS has no port of its own: use `http://<pi>:1984/api/stream.m3u8?src=<camera_name>`, or
+`http://<pi>:5080/hls/<camera_name>.m3u8` (bridge login).
+
+The dashboard has a **Links and ports** section below the cameras. Its links use the Pi's
+Tailscale address, set as `TAILSCALE_IP` in `web/index.html`.
 
 Camera names: `living_room_cam`, `kitchen_cam`, `bedroom_cam`.
 
@@ -49,9 +53,9 @@ Camera names: `living_room_cam`, `kitchen_cam`, `bedroom_cam`.
 ### Opening the page from outside the house
 
 Use the Pi's Tailscale address instead of its LAN address, for example
-`http://100.x.x.x:8090`. The page builds its camera links from whatever address you
-opened it with, so it works either way. The tiles use go2rtc's MSE player over plain
-HTTP, which does not depend on the WebRTC settings (`BRIDGE_IP`, 8189/udp), so remote
+`http://100.x.x.x:8090`. The camera tiles load from whatever address you opened the
+page with, so they work either way. The tiles use go2rtc's MSE player over plain
+HTTP, which does not depend on the WebRTC settings (`BRIDGE_IP`), so remote
 viewing over Tailscale needs no extra setup.
 
 ### Security

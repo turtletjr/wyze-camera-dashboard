@@ -26,6 +26,14 @@
   .actions button { font: inherit; padding: 6px 12px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #eee; cursor: pointer; }
   .actions button.danger { background: #8c1d18; border-color: #b3261e; }
   .actions button:disabled { opacity: .4; cursor: default; }
+  #ports { margin: 8px; padding: 12px 16px; background: #1b1b1b; border-radius: 6px; font-size: .85rem; }
+  #ports h2 { font-size: .95rem; margin: 0 0 4px; }
+  #ports p { margin: 0 0 8px; color: #aaa; }
+  #ports dl { margin: 0; }
+  #ports dt { margin-top: 12px; font-weight: 600; }
+  #ports dd { margin: 3px 0 0; color: #ccc; }
+  #ports dd.links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  #ports a { color: #8ab4f8; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -37,6 +45,34 @@
   </nav>
 </header>
 <main id="grid"></main>
+<section id="ports">
+  <h2>Links and ports</h2>
+  <p>These links use the Pi's Tailscale address, so the device you're on needs Tailscale connected.</p>
+  <dl>
+    <dt>8090: Dashboard (this page)</dt>
+    <dd>Everyday viewing of all three cameras, and deleting old recordings.</dd>
+    <dd class="links"><a data-port="8090" data-path="/">Open dashboard</a></dd>
+
+    <dt>5080: Bridge settings</dt>
+    <dd>Camera status, recording on/off and sd/hd quality. Uses your bridge username and password.</dd>
+    <dd class="links"><a data-port="5080" data-path="/">Open bridge settings</a></dd>
+
+    <dt>1984: Stream debugger (go2rtc)</dt>
+    <dd>Shows each stream and its status. Start here if a camera tile is blank. No password.</dd>
+    <dd class="links"><a data-port="1984" data-path="/">Open go2rtc</a></dd>
+
+    <dt>1984: HLS video</dt>
+    <dd>A stream address for players that support HLS, such as Safari or VLC. Some browsers download it instead of playing it.</dd>
+    <dd class="links" data-each-cam data-port="1984" data-path="/api/stream.m3u8?src="></dd>
+
+    <dt>8554: RTSP video</dt>
+    <dd>For VLC, Home Assistant or Frigate. Browsers can't play these: copy the address into the app (in VLC: Media, Open Network Stream).</dd>
+    <dd class="links" data-each-cam data-scheme="rtsp" data-port="8554" data-path="/" data-show-url></dd>
+
+    <dt>8889: WebRTC</dt>
+    <dd>Carries low-latency video behind the scenes. There is no page to open.</dd>
+  </dl>
+</section>
 <dialog id="del">
   <h3>Delete all recordings before&hellip;</h3>
   <label for="del-when">Date and time (<span id="del-tz">Pi local time</span>)</label>
@@ -54,6 +90,9 @@
   // Edit these to match the camera names shown in the bridge web UI (port 5080).
   const CAMERAS = ["living_room_cam", "kitchen_cam", "bedroom_cam"];
 
+  // The Pi's Tailscale address, used for the links (not for the video tiles).
+  const TAILSCALE_IP = "100.86.125.83";
+
   // Use whatever host the page was opened from, so the same page works on the LAN
   // and over Tailscale. MSE streams over plain HTTP, so no WebRTC ICE setup is needed remotely.
   const host = location.hostname;
@@ -69,7 +108,19 @@
     tile.append(title, frame);
     grid.append(tile);
   }
-  document.getElementById("bridge").href = `http://${host}:5080/`;
+  // ---- Links and ports ----
+  const url = (port, path, scheme = "http") => `${scheme}://${TAILSCALE_IP}:${port}${path}`;
+  document.getElementById("bridge").href = url(5080, "/");
+  for (const a of document.querySelectorAll("#ports a[data-port]")) a.href = url(a.dataset.port, a.dataset.path);
+  for (const row of document.querySelectorAll("#ports [data-each-cam]")) {
+    const { port, path, scheme } = row.dataset;
+    for (const name of CAMERAS) {
+      const a = document.createElement("a");
+      a.href = url(port, path + encodeURIComponent(name), scheme);
+      a.textContent = "showUrl" in row.dataset ? a.href : name;
+      row.append(a);
+    }
+  }
 
   // ---- Delete recordings before a date/time ----
   const dlg = document.getElementById("del");
